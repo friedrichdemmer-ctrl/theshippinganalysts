@@ -4,22 +4,83 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="robots" content="noindex, nofollow">
+<meta name="referrer" content="no-referrer">
 <meta name="color-scheme" content="light dark">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; img-src data:; connect-src 'self'; base-uri 'none'; form-action 'none'">
 <title>The Shipping Analysts</title>
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='6' fill='%23123a5c'/%3E%3Cpath d='M5 19h22l-3 6H8zM9 12h6v5H9zM17 12h6v5h-6z' fill='%23fff'/%3E%3C/svg%3E">
 <style>
-:root{--bg:#f6f8fa;--ink:#123a5c;--soft:#51626f}
-@media (prefers-color-scheme:dark){:root{--bg:#0f1a24;--ink:#e8eff5;--soft:#a3b3c0}}
+:root{--bg:#f6f8fa;--card:#fff;--ink:#123a5c;--text:#22303b;--soft:#51626f;--line:#d5dde4;--edge:#7b8b98;--btn:#1757ac;--btnink:#fff;--bad:#a4262c}
+@media (prefers-color-scheme:dark){:root{--bg:#0f1a24;--card:#172531;--ink:#e8eff5;--text:#d5dee6;--soft:#a3b3c0;--line:#2b3c4a;--edge:#75899a;--btn:#8fc0f7;--btnink:#0f1a24;--bad:#ff9a96}}
 *{box-sizing:border-box}
-body{margin:0;min-height:100vh;min-height:100svh;display:grid;place-items:center;padding:2rem;background:var(--bg);color:var(--ink);font-family:system-ui,-apple-system,"Segoe UI",Roboto,Arial,sans-serif;text-align:center}
-h1{margin:0;font-size:clamp(2rem,7vw,3.5rem);font-weight:600;letter-spacing:-.02em;line-height:1.1;text-wrap:balance}
-p{margin:1rem 0 0;font-size:1.125rem;color:var(--soft)}
+body{margin:0;background:var(--bg);color:var(--text);font:1.0625rem/1.55 system-ui,-apple-system,"Segoe UI",Roboto,Arial,sans-serif}
+main{max-width:44rem;margin:0 auto;padding:clamp(2.5rem,9vh,6rem) 1.25rem 3rem}
+h1{margin:0;color:var(--ink);font-size:clamp(2rem,7vw,3.25rem);font-weight:600;letter-spacing:-.02em;line-height:1.1;text-wrap:balance}
+h2{margin:0 0 .5rem;color:var(--ink);font-size:1.25rem;font-weight:600;line-height:1.3}
+.lead{margin:1rem 0 2.5rem;font-size:1.25rem;line-height:1.45;color:var(--soft)}
+dl{margin:0 0 2.5rem;display:grid;grid-template-columns:9rem 1fr}
+dt,dd{margin:0;padding:.7rem 0;border-top:1px solid var(--line)}
+dt{font-weight:600;color:var(--ink)}
+form{margin:0 0 2.5rem;padding:1.25rem;background:var(--card);border:1px solid var(--line);border-radius:10px}
+form p{margin:0 0 1rem;color:var(--soft)}
+label{display:block;margin-bottom:.35rem;font-weight:600}
+.row{display:flex;gap:.6rem;flex-wrap:wrap}
+input{flex:1 1 14rem;min-width:0;min-height:2.9rem;padding:0 .8rem;font:inherit;color:var(--text);background:var(--bg);border:1px solid var(--edge);border-radius:7px}
+button{min-height:2.9rem;padding:0 1.4rem;font:inherit;font-weight:600;color:var(--btnink);background:var(--btn);border:0;border-radius:7px;cursor:pointer}
+button:disabled{opacity:.6;cursor:default}
+input:focus-visible,button:focus-visible{outline:3px solid var(--btn);outline-offset:2px}
+#msg{min-height:1.55em;margin:.7rem 0 0;color:var(--soft)}
+#msg.bad{color:var(--bad)}
+small{color:var(--soft);font-size:.9375rem}
+@media (max-width:30rem){dl{grid-template-columns:1fr}dd{border:0;padding-top:0}dt{padding-bottom:.1rem}button{flex:1}}
 </style>
 </head>
 <body>
 <main>
 <h1>The Shipping Analysts</h1>
-<p>Website in preparation.</p>
+<p class="lead">Analysis of container barge traffic between the seaports and the inland terminals of the Netherlands and Belgium.</p>
+<h2>What we look at</h2>
+<dl>
+<dt>Traffic</dt><dd>How many barges call at inland terminals each week, and how this changes over time</dd>
+<dt>Connections</dt><dd>Which seaport terminals the inland terminals are linked to</dd>
+<dt>Market</dt><dd>How many containers travel by barge, based on official statistics</dd>
+<dt>Low water</dt><dd>How low water on the Rhine affects barge traffic</dd>
+</dl>
+<form id="f">
+<h2>Interactive analysis</h2>
+<p>For readers who have received a password.</p>
+<label for="p">Password</label>
+<div class="row"><input id="p" type="password" autocomplete="current-password" autocapitalize="none" spellcheck="false" required><button id="b">Open</button></div>
+<p id="msg" role="status"></p>
+</form>
+<small>Sources: official statistics and ship position data. Figures are totals; no single ship is identified.</small>
 </main>
+<script>
+(()=>{
+"use strict";
+if(location.protocol==="http:"&&!["localhost","127.0.0.1"].includes(location.hostname)){location.replace("https:"+location.href.slice(5));return}
+const f=document.getElementById("f"),p=document.getElementById("p"),b=document.getElementById("b"),m=document.getElementById("msg");
+const say=(t,bad)=>{m.textContent=t;m.className=bad?"bad":""};
+let file;
+f.addEventListener("submit",async e=>{
+  e.preventDefault();if(b.disabled)return;
+  if(!window.crypto||!crypto.subtle||!window.DecompressionStream){say("This browser is too old to open the analysis. Please update it or use another one.",true);return}
+  b.disabled=true;say("Opening…");
+  try{
+    if(!file){const r=await fetch("content.bin",{cache:"no-cache"});if(!r.ok)throw Error("load");file=new Uint8Array(await r.arrayBuffer())}
+  }catch(_){say("The analysis could not be loaded. Please try again.",true);b.disabled=false;return}
+  let html;
+  try{
+    // file: 4 bytes rounds, 16 bytes salt, 12 bytes nonce, then the encrypted page
+    const rounds=new DataView(file.buffer).getUint32(0),salt=file.slice(4,20),iv=file.slice(20,32);
+    const raw=await crypto.subtle.importKey("raw",new TextEncoder().encode(p.value.normalize("NFKC").trim()),"PBKDF2",false,["deriveKey"]);
+    const key=await crypto.subtle.deriveKey({name:"PBKDF2",hash:"SHA-256",salt,iterations:rounds},raw,{name:"AES-GCM",length:256},false,["decrypt"]);
+    const zip=await crypto.subtle.decrypt({name:"AES-GCM",iv,additionalData:file.slice(0,20)},key,file.slice(32));
+    html=await new Response(new Blob([zip]).stream().pipeThrough(new DecompressionStream("gzip"))).text();
+  }catch(_){say("This password is not correct.",true);b.disabled=false;p.select();return}
+  document.open();document.write(html);document.close();scrollTo(0,0);
+});
+})();
+</script>
 </body>
 </html>
